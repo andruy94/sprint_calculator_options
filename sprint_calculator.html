@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор спринта</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F2F0EB;--s:#fff;--s2:#ECEAE4;--s3:#E2E0DA;
+  --tx:#1A1917;--t2:#6A6860;--t3:#A09D97;
+  --bd:rgba(26,25,23,.11);--bd2:rgba(26,25,23,.07);
+  --r:10px;--rs:6px;
+  --ok:#3A9B3A;--ok-bg:#E8F5E8;
+  --warn:#C17B00;--warn-bg:#FFF3D0;
+  --err:#C0332B;--err-bg:#FCE4E4;
+  --acc:#1E46A0;
+}
+body{font-family:'Rubik',system-ui,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;padding:28px 20px;font-size:14px;line-height:1.6}
+h1{font-size:22px;font-weight:700;letter-spacing:-.03em;margin-bottom:3px}
+.sub{font-size:12px;color:var(--t3);margin-bottom:28px}
+
+/* Layout */
+.layout{display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start}
+@media(max-width:820px){.layout{grid-template-columns:1fr}}
+
+/* Cards */
+.card{background:var(--s);border:1px solid var(--bd);border-radius:var(--r);padding:20px}
+.card+.card{margin-top:16px}
+.card-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--t3);margin-bottom:14px}
+
+/* Scenario selector */
+.sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sc-btn{background:var(--s2);border:1.5px solid transparent;border-radius:var(--rs);padding:12px 14px;cursor:pointer;text-align:left;transition:all .14s;font-family:'Rubik',system-ui,sans-serif}
+.sc-btn:hover{background:#E5E3DC}
+.sc-btn.on{background:#EEF3FF;border-color:var(--acc)}
+.sc-title{font-size:13px;font-weight:600;color:var(--tx);display:block;margin-bottom:2px}
+.sc-btn.on .sc-title{color:var(--acc)}
+.sc-note{font-size:11px;color:var(--t2);line-height:1.4;display:block}
+.sc-hours{font-size:12px;font-weight:600;color:var(--t3);margin-top:6px;display:block}
+.sc-btn.on .sc-hours{color:var(--acc)}
+
+/* Scenario result row */
+.sc-result{background:var(--s2);border-radius:var(--rs);padding:10px 14px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.sc-result strong{font-weight:600}
+
+/* Task list */
+.task-list{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.task-row{display:flex;align-items:center;gap:8px;background:var(--s2);border-radius:var(--rs);padding:7px 10px}
+.task-row input[type=text]{flex:1;border:none;background:transparent;font-family:'Rubik',system-ui,sans-serif;font-size:13px;color:var(--tx);outline:none}
+.task-row input[type=text]::placeholder{color:var(--t3)}
+.task-row .sep{color:var(--t3);font-size:12px}
+.hrs-input{width:52px;border:1px solid var(--bd);border-radius:4px;padding:3px 7px;font-family:'Rubik',system-ui,sans-serif;font-size:13px;font-weight:500;color:var(--tx);background:var(--s);text-align:center;outline:none}
+.hrs-input:focus{border-color:var(--t3)}
+.who-sel{border:1px solid var(--bd);border-radius:4px;padding:3px 6px;font-family:'Rubik',system-ui,sans-serif;font-size:11.5px;color:var(--t2);background:var(--s);outline:none;cursor:pointer}
+.del-btn{width:24px;height:24px;border:none;background:transparent;color:var(--t3);font-size:17px;cursor:pointer;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .1s;line-height:1}
+.del-btn:hover{background:var(--err-bg);color:var(--err)}
+.task-inactive{opacity:.45;pointer-events:none}
+.add-btn{display:flex;align-items:center;gap:6px;font-family:'Rubik',system-ui,sans-serif;font-size:13px;color:var(--t2);background:transparent;border:1.5px dashed var(--bd);border-radius:var(--rs);padding:8px 14px;cursor:pointer;transition:all .12s;width:100%}
+.add-btn:hover{color:var(--tx);border-color:var(--t3);background:var(--s2)}
+
+/* Sprint settings */
+.settings-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.settings-row label{font-size:12px;color:var(--t2);white-space:nowrap}
+.num-input{width:60px;border:1px solid var(--bd);border-radius:var(--rs);padding:5px 9px;font-family:'Rubik',system-ui,sans-serif;font-size:14px;font-weight:600;color:var(--tx);background:var(--s);text-align:center;outline:none}
+.num-input:focus{border-color:var(--t3)}
+
+/* Results panel */
+.res-panel{position:sticky;top:20px}
+.big-num{font-size:48px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--tx)}
+.big-label{font-size:11px;color:var(--t3);font-weight:500;text-transform:uppercase;letter-spacing:.05em;margin-top:3px}
+.divider{height:1px;background:var(--bd2);margin:16px 0}
+.stat-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px;font-size:13px}
+.stat-key{color:var(--t2)}
+.stat-val{font-weight:600;color:var(--tx);text-align:right}
+.stat-val.ok{color:var(--ok)}.stat-val.warn{color:var(--warn)}.stat-val.ov{color:var(--err)}
+
+/* Bar */
+.bar-wrap{height:8px;background:var(--s3);border-radius:4px;overflow:hidden;margin:4px 0 12px}
+.bar-inner{height:100%;border-radius:4px;transition:width .35s,background .25s}
+.bar-inner.ok{background:var(--ok)}.bar-inner.warn{background:var(--warn)}.bar-inner.ov{background:var(--err)}
+
+/* Person breakdown */
+.person-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.person-card{background:var(--s2);border-radius:var(--rs);padding:10px 12px}
+.pc-name{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--t3);margin-bottom:5px}
+.pc-num{font-size:22px;font-weight:700;letter-spacing:-.03em;color:var(--tx);line-height:1}
+.pc-sub{font-size:10.5px;color:var(--t3);margin-top:3px}
+.pc-bar-wrap{height:5px;background:var(--s3);border-radius:3px;overflow:hidden;margin-top:6px}
+.pc-bar{height:100%;border-radius:3px;transition:width .35s}
+
+/* Sprint fit badge */
+.fit-badge{display:flex;align-items:center;gap:8px;border-radius:var(--rs);padding:10px 13px;font-size:12.5px;font-weight:500;margin-bottom:14px}
+.fit-badge.ok{background:var(--ok-bg);color:#1F6B1F}
+.fit-badge.warn{background:var(--warn-bg);color:#7A4900}
+.fit-badge.ov{background:var(--err-bg);color:#8B1F1F}
+.fit-icon{font-size:18px;flex-shrink:0}
+
+/* Task breakdown */
+.breakdown{margin-top:12px}
+.bd-row{display:flex;justify-content:space-between;font-size:11.5px;color:var(--t2);padding:3px 0;border-bottom:1px solid var(--bd2)}
+.bd-row:last-child{border-bottom:none}
+.bd-row span:last-child{font-weight:500;color:var(--tx);white-space:nowrap;margin-left:8px}
+</style>
+</head>
+<body>
+<h1>Калькулятор спринта</h1>
+<div class="sub">Дора и Алена · считаем суммарную нагрузку в зависимости от сценария</div>
+
+<div class="layout">
+  <!-- LEFT COLUMN -->
+  <div>
+    <!-- Scenario -->
+    <div class="card">
+      <div class="card-title">Задача 1 — сценарии для помощника</div>
+      <div class="sc-grid" id="sc-grid"></div>
+      <div class="sc-result" id="sc-result"></div>
+    </div>
+
+    <!-- Other tasks -->
+    <div class="card">
+      <div class="card-title">Остальные задачи</div>
+      <div class="task-list" id="task-list"></div>
+      <button class="add-btn" onclick="addTask()">
+        <span style="font-size:18px;line-height:1;margin-top:-1px">+</span> Добавить задачу
+      </button>
+    </div>
+
+    <!-- Sprint settings -->
+    <div class="card">
+      <div class="card-title">Параметры спринта</div>
+      <div class="settings-row">
+        <label>Рабочих дней в спринте</label>
+        <input class="num-input" id="sprint-days" type="number" value="9" min="1" max="30" oninput="calc()">
+      </div>
+      <div class="settings-row">
+        <label>Рабочих часов в день</label>
+        <input class="num-input" id="hours-day" type="number" value="8" min="1" max="12" oninput="calc()">
+      </div>
+      <div class="settings-row">
+        <label>Методистов в команде</label>
+        <input class="num-input" id="n-people" type="number" value="2" min="1" max="5" oninput="calc()">
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="res-panel">
+    <div class="card">
+      <div id="res-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Scenarios ─────────────────────────────────────────────────────────────
+const SCENARIOS = [
+  {
+    id:'olesya_ok',
+    title:'Олеся пишет нормально',
+    note:'15 мин на проверку, 100 сценариев',
+    calc: () => {
+      const h = 100*15/60;
+      return {total:h, lines:[{l:'Проверка 100 сц. × 15 мин',h}]};
+    }
+  },
+  {
+    id:'olesya_bad',
+    title:'Олеся пишет плохо',
+    note:'40 мин на проверку, 100 сценариев',
+    calc: () => {
+      const h = 100*40/60;
+      return {total:h, lines:[{l:'Проверка 100 сц. × 40 мин',h}]};
+    }
+  },
+  {
+    id:'vika',
+    title:'Оставляем Вику',
+    note:'15 мин проверка + 40 мин контракт, 50 сц.',
+    calc: () => {
+      const chk = 50*15/60;
+      const ctr = 50*40/60;
+      return {total:chk+ctr, lines:[
+        {l:'Проверка 50 сц. × 15 мин',h:chk},
+        {l:'Написание контрактов 50 сц. × 40 мин',h:ctr},
+      ]};
+    }
+  },
+  {
+    id:'self',
+    title:'Пишем сами',
+    note:'40 мин на написание, 100 сценариев',
+    calc: () => {
+      const h = 100*40/60;
+      return {total:h, lines:[{l:'Написание 100 сц. × 40 мин',h}]};
+    }
+  },
+];
+
+let curSc = 'olesya_ok';
+
+// ── Tasks ─────────────────────────────────────────────────────────────────
+let tasks = [
+  {id:1, l:'Встречи (9 дней × 1.5ч × 2 чел)',  h:27,  who:'both'},
+  {id:2, l:'ТЗ дошколка',                       h:5,   who:'dora'},
+  {id:3, l:'Обучение Олеси',                    h:4,   who:'both', onlySc:['olesya_ok','olesya_bad']},
+  {id:5, l:'Помощь тиграм',                     h:3,   who:'both'},
+  {id:6, l:'Работа с практиканткой',            h:1,   who:'dora'},
+  {id:7, l:'Глобальный тест',                   h:2,   who:'both'},
+  {id:8, l:'Проверка LLM',                      h:16,  who:'both'},
+  {id:9, l:'Погрешность (форс-мажоры, специфика проверки и пр.)', h:16, who:'both'},
+];
+let _tid = 10;
+
+// ── Render Scenarios ───────────────────────────────────────────────────────
+function renderScenarios() {
+  document.getElementById('sc-grid').innerHTML = SCENARIOS.map(sc => {
+    const res = sc.calc();
+    return `<button class="sc-btn${curSc===sc.id?' on':''}" onclick="setSc('${sc.id}')">
+      <span class="sc-title">${sc.title}</span>
+      <span class="sc-note">${sc.note}</span>
+      <span class="sc-hours">${fmt(res.total)}ч — помощник</span>
+    </button>`;
+  }).join('');
+  renderScResult();
+}
+
+function renderScResult() {
+  const sc = SCENARIOS.find(s=>s.id===curSc);
+  const res = sc.calc();
+  document.getElementById('sc-result').innerHTML =
+    `<span>Итого по сценарию:</span>
+     <strong>${fmt(res.total)}ч</strong>`;
+}
+
+function setSc(id) { curSc=id; renderScenarios(); renderTasks(); calc(); }
+
+// ── Task list ─────────────────────────────────────────────────────────────
+function renderTasks() {
+  document.getElementById('task-list').innerHTML = tasks.map(tk => {
+    const inactive = tk.onlySc && !tk.onlySc.includes(curSc);
+    return `
+    <div class="task-row${inactive?' task-inactive':''}" id="tr-${tk.id}" title="${inactive?'Только для сценариев: '+tk.onlySc.join(', '):''}">
+      <input type="text" value="${escQ(tk.l)}" placeholder="Название задачи" oninput="updTask(${tk.id},'l',this.value)" ${inactive?'disabled':''}>
+      <span class="sep">—</span>
+      <input class="hrs-input" type="number" value="${tk.h}" min="0" step="0.5" oninput="updTask(${tk.id},'h',+this.value)" ${inactive?'disabled':''}>
+      <span class="sep" style="font-size:11px;color:var(--t3)">ч</span>
+      <select class="who-sel" onchange="updTask(${tk.id},'who',this.value)" ${inactive?'disabled':''}>
+        <option value="both"${tk.who==='both'?' selected':''}>Обе</option>
+        <option value="dora"${tk.who==='dora'?' selected':''}>Дора</option>
+        <option value="alena"${tk.who==='alena'?' selected':''}>Алена</option>
+      </select>
+      ${inactive
+        ? `<span style="font-size:10px;color:var(--t3);flex-shrink:0;white-space:nowrap">не в этом сц.</span>`
+        : `<button class="del-btn" onclick="delTask(${tk.id})" title="Удалить">×</button>`
+      }
+    </div>`;
+  }).join('');
+}
+
+function escQ(s){ return s.replace(/"/g,'&quot;'); }
+
+function updTask(id,key,val){ const t=tasks.find(t=>t.id===id); if(t){t[key]=val;} calc(); }
+function addTask(){tasks.push({id:_tid++,l:'',h:1,who:'both'});renderTasks();calc();}
+function delTask(id){tasks=tasks.filter(t=>t.id!==id);renderTasks();calc();}
+
+// ── Calc ──────────────────────────────────────────────────────────────────
+function fmt(h){ return Math.round(h*10)/10; }
+function fmtH(h){ return h>=60?h.toFixed(0)+'ч':h.toFixed(1)+'ч'; }
+
+function calc() {
+  const sc = SCENARIOS.find(s=>s.id===curSc);
+  const scRes = sc.calc();
+
+  const days = +document.getElementById('sprint-days').value || 9;
+  const hpd  = +document.getElementById('hours-day').value  || 8;
+  const np   = +document.getElementById('n-people').value   || 2;
+  const cap  = days * hpd * np;
+  const capPer = days * hpd;
+
+  // sc hours go to "both" or shared
+  let hoursD = 0, hoursA = 0;
+  hoursD += scRes.total / 2;
+  hoursA += scRes.total / 2;
+
+  const breakdown = [...scRes.lines.map(l=>({...l,who:'both'}))];
+
+  tasks.forEach(tk => {
+    if (tk.onlySc && !tk.onlySc.includes(curSc)) return;
+    const h = +tk.h || 0;
+    if (!h) return;
+    if (tk.who==='both'){hoursD+=h/2;hoursA+=h/2;}
+    else if (tk.who==='dora') hoursD+=h;
+    else hoursA+=h;
+    breakdown.push({l:tk.l,h,who:tk.who});
+  });
+
+  const total = hoursD + hoursA;
+  const pct = cap>0 ? total/cap*100 : 0;
+  const bc = pct>100?'ov':pct>85?'warn':'ok';
+
+  const pctD = capPer>0?Math.min(110,hoursD/capPer*100):0;
+  const pctA = capPer>0?Math.min(110,hoursA/capPer*100):0;
+  const bcD = pctD>100?'ov':pctD>85?'warn':'ok';
+  const bcA = pctA>100?'ov':pctA>85?'warn':'ok';
+  const colD = bcD==='ov'?'var(--err)':bcD==='warn'?'var(--warn)':'var(--ok)';
+  const colA = bcA==='ov'?'var(--err)':bcA==='warn'?'var(--warn)':'var(--ok)';
+
+  const freeDH = Math.abs(capPer - hoursD);
+  const freeAH = Math.abs(capPer - hoursA);
+  const pcSub = (h,cap,bc) => bc==='ov' ? `⚠ ${fmt(h-cap)}ч сверх` : `${fmt(cap-h)}ч своб.`;
+
+  const needDays = cap>0 ? Math.ceil(total / (hpd * np) * 10)/10 : '—';
+  const delta = total - cap;
+  const fits = delta<=0;
+  const fitBc = pct>100?'ov':pct>90?'warn':'ok';
+  const fitIcon = fitBc==='ok'?'✓':fitBc==='warn'?'⚡':'✗';
+  const fitText = fitBc==='ok'
+    ? `Влезает в спринт — ${fmt(Math.abs(delta))}ч в запасе`
+    : fitBc==='warn'
+    ? `На грани — ${fmt(delta)}ч сверх нормы`
+    : `Не влезает — ${fmt(delta)}ч сверх нормы`;
+
+  const bdHTML = breakdown.filter(x=>x.l&&x.h).map(x=>
+    `<div class="bd-row">
+      <span>${x.l}${x.who!=='both'?` <span style="font-size:10px;color:var(--t3)">(${x.who==='dora'?'Дора':'Алена'})</span>`:''}</span>
+      <span>${fmt(x.h)}ч</span>
+    </div>`).join('');
+
+  document.getElementById('res-content').innerHTML = `
+    <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:4px">
+      <div class="big-num">${fmt(total)}</div>
+      <div style="font-size:15px;font-weight:600;color:var(--t3)">ч</div>
+    </div>
+    <div class="big-label">суммарно на двух методистов</div>
+
+    <div class="divider"></div>
+
+    <div class="fit-badge ${fitBc}">
+      <span class="fit-icon">${fitIcon}</span>
+      <span>${fitText}</span>
+    </div>
+
+    <div class="person-grid">
+      <div class="person-card">
+        <div class="pc-name">Дора</div>
+        <div class="pc-num">${fmt(hoursD)}<span style="font-size:13px;font-weight:400;color:var(--t3)">ч</span></div>
+        <div class="pc-sub ${bcD==='ov'?'ov':bcD==='warn'?'warn':'ok'}">${pcSub(hoursD,capPer,bcD)}</div>
+        <div class="pc-bar-wrap"><div class="pc-bar" style="width:${Math.min(100,pctD).toFixed(0)}%;background:${colD}"></div></div>
+      </div>
+      <div class="person-card">
+        <div class="pc-name">Алена</div>
+        <div class="pc-num">${fmt(hoursA)}<span style="font-size:13px;font-weight:400;color:var(--t3)">ч</span></div>
+        <div class="pc-sub ${bcA==='ov'?'ov':bcA==='warn'?'warn':'ok'}">${pcSub(hoursA,capPer,bcA)}</div>
+        <div class="pc-bar-wrap"><div class="pc-bar" style="width:${Math.min(100,pctA).toFixed(0)}%;background:${colA}"></div></div>
+      </div>
+    </div>
+
+    <div class="bar-wrap"><div class="bar-inner ${bc}" style="width:${Math.min(100,pct).toFixed(0)}%"></div></div>
+
+    <div class="stat-row">
+      <span class="stat-key">Ёмкость спринта</span>
+      <span class="stat-val">${cap}ч (${np}×${days}д×${hpd}ч)</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-key">Нагрузка</span>
+      <span class="stat-val ${bc}">${pct.toFixed(0)}%</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-key">Эквивалент дней</span>
+      <span class="stat-val">${needDays} из ${days}</span>
+    </div>
+
+    <div class="divider"></div>
+    <div class="card-title" style="margin-bottom:8px">Разбивка</div>
+    <div class="breakdown">${bdHTML || '<span style="font-size:12px;color:var(--t3)">Нет задач</span>'}</div>
+  `;
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+renderScenarios();
+renderTasks();
+calc();
+</script>
+</body>
+</html>
